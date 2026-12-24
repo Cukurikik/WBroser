@@ -1,0 +1,175 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global catch-all deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidSyncProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 100 &&
+             data.bookmarksCount is int && data.bookmarksCount >= 0 && data.bookmarksCount <= 100000 &&
+             data.tabsCount is int && data.tabsCount >= 0 && data.tabsCount <= 10000 &&
+             data.selectiveFlags is string && data.selectiveFlags.size() <= 500 &&
+             data.payloadSummary is string && data.payloadSummary.size() <= 50000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClipboardItem(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 20000 &&
+             data.kind is string && data.kind in ['CLIPBOARD', 'DROP_LINK', 'DROP_NOTE'] &&
+             data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 100 &&
+             data.pinned is bool &&
+             (!('title' in data) || (data.title is string && data.title.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNote(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+             data.body is string && data.body.size() <= 30000 &&
+             data.pinned is bool &&
+             (!('linkedUrl' in data) || (data.linkedUrl is string && data.linkedUrl.size() <= 2000)) &&
+             (!('clipQuote' in data) || (data.clipQuote is string && data.clipQuote.size() <= 5000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTask(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+             data.details is string && data.details.size() <= 5000 &&
+             data.columnStatus is string && data.columnStatus in ['TODO', 'DOING', 'DONE'] &&
+             data.completed is bool &&
+             data.priority is int && data.priority >= 1 && data.priority <= 3 &&
+             data.dueDateMs is int && data.dueDateMs >= 0 &&
+             (!('linkedUrl' in data) || (data.linkedUrl is string && data.linkedUrl.size() <= 2000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedWorkspace(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 20 &&
+             data.memberUids[0] is string &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.tabsSummary is string && data.tabsSummary.size() <= 30000 &&
+             data.bookmarksSummary is string && data.bookmarksSummary.size() <= 30000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/sync_profiles/{profileId} {
+      allow get: if isOwner(userId) && isValidId(profileId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(profileId) &&
+                       isValidSyncProfile(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'deviceLabel', 'bookmarksCount', 'tabsCount', 'selectiveFlags', 'payloadSummary', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'deviceLabel', 'bookmarksCount', 'tabsCount', 'selectiveFlags', 'payloadSummary', 'createdAt', 'updatedAt']);
+      allow update: if isOwner(userId) && isValidId(profileId) &&
+                       isValidSyncProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['deviceLabel', 'bookmarksCount', 'tabsCount', 'selectiveFlags', 'payloadSummary', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(profileId);
+    }
+
+    match /users/{userId}/cloud_clipboard/{clipId} {
+      allow get: if isOwner(userId) && isValidId(clipId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(clipId) &&
+                       isValidClipboardItem(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'content', 'kind', 'deviceName', 'pinned', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'content', 'kind', 'deviceName', 'title', 'pinned', 'createdAt', 'updatedAt']);
+      allow update: if isOwner(userId) && isValidId(clipId) &&
+                       isValidClipboardItem(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['content', 'kind', 'deviceName', 'title', 'pinned', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(clipId);
+    }
+
+    match /users/{userId}/notes/{noteId} {
+      allow get: if isOwner(userId) && isValidId(noteId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(noteId) &&
+                       isValidNote(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'title', 'body', 'pinned', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'body', 'linkedUrl', 'clipQuote', 'pinned', 'createdAt', 'updatedAt']);
+      allow update: if isOwner(userId) && isValidId(noteId) &&
+                       isValidNote(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'linkedUrl', 'clipQuote', 'pinned', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+
+    match /users/{userId}/tasks/{taskId} {
+      allow get: if isOwner(userId) && isValidId(taskId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(taskId) &&
+                       isValidTask(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'title', 'details', 'columnStatus', 'completed', 'priority', 'dueDateMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'details', 'columnStatus', 'completed', 'priority', 'dueDateMs', 'linkedUrl', 'createdAt', 'updatedAt']);
+      allow update: if isOwner(userId) && isValidId(taskId) &&
+                       isValidTask(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'details', 'columnStatus', 'completed', 'priority', 'dueDateMs', 'linkedUrl', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(taskId);
+    }
+
+    match /shared_workspaces/{workspaceId} {
+      allow get: if isSignedIn() && isValidId(workspaceId) &&
+                    (request.auth.uid == existing().ownerId || request.auth.uid in existing().memberUids);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+      allow create: if isSignedIn() && isValidId(workspaceId) &&
+                       isValidSharedWorkspace(incoming()) &&
+                       incoming().ownerId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['ownerId', 'memberUids', 'name', 'description', 'tabsSummary', 'bookmarksSummary', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'memberUids', 'name', 'description', 'tabsSummary', 'bookmarksSummary', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(workspaceId) &&
+                       isValidSharedWorkspace(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (request.auth.uid == existing().ownerId &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'memberUids', 'tabsSummary', 'bookmarksSummary', 'updatedAt'])) ||
+                         (request.auth.uid in existing().memberUids &&
+                           incoming().memberUids == existing().memberUids &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['tabsSummary', 'bookmarksSummary', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && isValidId(workspaceId) && request.auth.uid == existing().ownerId;
+    }
+  }
+}

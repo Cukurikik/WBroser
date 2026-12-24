@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">WBroser</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_forward">Maju</string>
+    <string name="cd_reload">Muat ulang</string>
+    <string name="cd_stop">Hentikan pemuatan</string>
+    <string name="cd_tabs">Daftar tab</string>
+    <string name="cd_new_tab">Tab baru</string>
+    <string name="cd_menu">Menu browser</string>
+    <string name="cd_command_palette">Palet perintah cepat</string>
+    <string name="cd_clear_url">Hapus alamat</string>
+    <string name="cd_close_tab">Tutup tab</string>
+    <string name="cd_mute_tab">Bisukan suara tab</string>
+    <string name="cd_unmute_tab">Aktifkan suara tab</string>
+    <string name="cd_pin_tab">Sematkan tab</string>
+    <string name="cd_lock_tab">Kunci tab</string>
+    <string name="cd_reader_mode">Mode baca</string>
+    <string name="cd_find_in_page">Cari di halaman</string>
+    <string name="cd_fullscreen">Layar penuh</string>
+    <string name="cd_exit_fullscreen">Keluar layar penuh</string>
+    <string name="cd_scroll_top">Gulir ke atas</string>
+    <string name="cd_scroll_bottom">Gulir ke bawah</string>
+    <string name="cd_qr_code">Kode QR halaman</string>
+    <string name="cd_share">Bagikan tautan bersih</string>
+    <string name="cd_bookmark">Simpan bookmark</string>
+    <string name="cd_workspaces">Ruang kerja</string>
+    <string name="cd_windows">Jendela browser</string>
+    <string name="cd_ai_search">Pencarian AI WBroser</string>
+    <string name="cd_newtab_hero">Latar beranda WBroser</string>
+    <string name="hint_omnibox">Cari atau ketik URL (g, yt, w, ai)...</string>
+    <string name="title_command_palette">Palet Perintah</string>
+    <string name="title_tab_recovery">Pulihkan Sesi Sebelumnya?</string>
+    <string name="label_incognito">Penyamaran</string>
+    <string name="label_hibernating">Tab Tertidur</string>
+</resources>

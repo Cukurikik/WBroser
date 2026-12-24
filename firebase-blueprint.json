@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "SyncProfile": {
+      "title": "SyncProfile",
+      "description": "Cross-device encrypted browser sync snapshot scoped to authenticated user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of owner" },
+        "deviceLabel": { "type": "string", "description": "Active device identifier" },
+        "bookmarksCount": { "type": "integer", "description": "Count of synced bookmarks" },
+        "tabsCount": { "type": "integer", "description": "Count of synced open tabs" },
+        "selectiveFlags": { "type": "string", "description": "Comma-separated enabled sync categories" },
+        "payloadSummary": { "type": "string", "description": "Serialized sync payload snapshot" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "deviceLabel", "bookmarksCount", "tabsCount", "selectiveFlags", "payloadSummary", "createdAt", "updatedAt"]
+    },
+    "CloudClipboardEntry": {
+      "title": "CloudClipboardEntry",
+      "description": "Cross-device clipboard and Drop transfer item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "content": { "type": "string" },
+        "kind": { "type": "string", "enum": ["CLIPBOARD", "DROP_LINK", "DROP_NOTE"] },
+        "deviceName": { "type": "string" },
+        "title": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "content", "kind", "deviceName", "pinned", "createdAt", "updatedAt"]
+    },
+    "CloudNote": {
+      "title": "CloudNote",
+      "description": "Sidebar Markdown & web-linked note",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "linkedUrl": { "type": "string" },
+        "clipQuote": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "pinned", "createdAt", "updatedAt"]
+    },
+    "CloudTask": {
+      "title": "CloudTask",
+      "description": "Productivity To-Do & Kanban task item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "details": { "type": "string" },
+        "columnStatus": { "type": "string", "enum": ["TODO", "DOING", "DONE"] },
+        "completed": { "type": "boolean" },
+        "priority": { "type": "integer" },
+        "dueDateMs": { "type": "integer" },
+        "linkedUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "details", "columnStatus", "completed", "priority", "dueDateMs", "createdAt", "updatedAt"]
+    },
+    "SharedWorkspace": {
+      "title": "SharedWorkspace",
+      "description": "Collaborative team workspace for shared tabs and bookmarks",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array", "description": "Bounded list of member UIDs" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "tabsSummary": { "type": "string" },
+        "bookmarksSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberUids", "name", "description", "tabsSummary", "bookmarksSummary", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/sync_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/SyncProfile" },
+      "description": "User-scoped device sync snapshots"
+    },
+    "/users/{userId}/cloud_clipboard/{clipId}": {
+      "schema": { "$ref": "#/entities/CloudClipboardEntry" },
+      "description": "User-scoped cross-device clipboard and Drop queue"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/CloudNote" },
+      "description": "User-scoped Markdown and page-linked notes"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/CloudTask" },
+      "description": "User-scoped To-Do and Kanban task cards"
+    },
+    "/shared_workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/SharedWorkspace" },
+      "description": "Collaborative shared workspaces and team bookmarks"
+    }
+  }
+}

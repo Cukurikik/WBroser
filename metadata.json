@@ -1,0 +1,6 @@
+{
+  "name": "WBroser",
+  "description": "Browser Android modern dengan manajemen tab canggih, workspace, tiling layar terpisah, reader mode, mode container/incognito, smart omnibox berbasis pencarian AI, dan perintah cepat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
