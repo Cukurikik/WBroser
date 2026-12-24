@@ -105,15 +105,15 @@ data class ThemeGalleryItem(
 
 data class CustomizationSettings(
     // 301–308: Theme & Appearance
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.DARK,
     val scheduleLightHour: Int = 6,
     val scheduleDarkHour: Int = 18,
-    val accentColorHex: Long = 0xFF2563EBL,
+    val accentColorHex: Long = 0xFF3B82F6L,
     val dynamicWebsiteThemeColor: Boolean = true,
     val dynamicMaterialYou: Boolean = false,
     val forceDarkWebContent: Boolean = false,
     val darkModeExcludedHosts: Set<String> = emptySet(),
-    val glassmorphismEnabled: Boolean = false,
+    val glassmorphismEnabled: Boolean = true,
     val highContrastUi: Boolean = false,
     val gradientTitleBar: Boolean = false,
 

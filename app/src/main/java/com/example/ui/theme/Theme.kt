@@ -34,6 +34,11 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = WbDarkOnSurface,
     surfaceVariant = WbDarkSurfaceVariant,
     onSurfaceVariant = WbDarkOnSurfaceVariant,
+    surfaceContainerLowest = WbDarkSurfaceLowest,
+    surfaceContainerLow = WbDarkSurfaceLow,
+    surfaceContainer = WbDarkSurfaceContainer,
+    surfaceContainerHigh = WbDarkSurfaceHigh,
+    surfaceContainerHighest = WbDarkSurfaceHighest,
     outline = WbDarkOutline,
     outlineVariant = WbDarkOutlineVariant,
     error = WbDanger
@@ -58,6 +63,11 @@ private val LightColorScheme = lightColorScheme(
     onSurface = WbLightOnSurface,
     surfaceVariant = WbLightSurfaceVariant,
     onSurfaceVariant = WbLightOnSurfaceVariant,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = WbLightSurfaceLow,
+    surfaceContainer = WbLightSurfaceContainer,
+    surfaceContainerHigh = WbLightSurfaceHigh,
+    surfaceContainerHighest = WbLightSurfaceHighest,
     outline = WbLightOutline,
     outlineVariant = WbLightOutlineVariant,
     error = WbDanger
@@ -65,16 +75,25 @@ private val LightColorScheme = lightColorScheme(
 
 private val IncognitoColorScheme = DarkColorScheme.copy(
     primary = WbIncognitoAccent,
+    onPrimary = Color(0xFF14111A),
     primaryContainer = WbIncognitoBar,
+    onPrimaryContainer = Color(0xFFECE6F7),
+    secondary = Color(0xFFA99CC7),
     background = WbIncognitoSurface,
     surface = WbIncognitoSurface,
-    surfaceVariant = WbIncognitoBar
+    surfaceContainerLowest = Color(0xFF0A090E),
+    surfaceContainerLow = Color(0xFF15131B),
+    surfaceContainer = WbIncognitoBar,
+    surfaceContainerHigh = Color(0xFF23202D),
+    surfaceContainerHighest = Color(0xFF2C2838),
+    surfaceVariant = WbIncognitoBar,
+    outlineVariant = Color(0xFF2A2635)
 )
 
 val WBroserShapes = Shapes(
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
@@ -86,7 +105,7 @@ fun WBroserTheme(
     oledPureBlack: Boolean = false,
     accentColorHex: Long? = null,
     highContrast: Boolean = false,
-    cornerRadiusDp: Int = 16,
+    cornerRadiusDp: Int = 14,
     uiFontChoice: UiFontChoice = UiFontChoice.PLUS_JAKARTA,
     uiFontScale: Float = 1.0f,
     content: @Composable () -> Unit
@@ -104,23 +123,29 @@ fun WBroserTheme(
     val accentedScheme = if (!incognito && accentColorHex != null) {
         val accent = Color(accentColorHex)
         baseScheme.copy(
-            primary = accent,
-            primaryContainer = accent.copy(alpha = if (darkTheme) 0.28f else 0.16f),
-            onPrimaryContainer = if (darkTheme) Color(0xFFF1F5F9) else Color(0xFF0F172A)
+            secondary = accent,
+            secondaryContainer = accent.copy(alpha = if (darkTheme) 0.24f else 0.14f),
+            onSecondaryContainer = if (darkTheme) Color(0xFFF4F4F5) else Color(0xFF0D0D0F)
         )
     } else baseScheme
 
     val oledScheme = if (!incognito && darkTheme && oledPureBlack) {
         accentedScheme.copy(
             background = Color.Black,
-            surface = Color(0xFF050505),
-            surfaceVariant = Color(0xFF121212)
+            surface = Color(0xFF050506),
+            surfaceContainerLowest = Color.Black,
+            surfaceContainerLow = Color(0xFF0A0A0C),
+            surfaceContainer = Color(0xFF101012),
+            surfaceContainerHigh = Color(0xFF17171B),
+            surfaceContainerHighest = Color(0xFF202026),
+            surfaceVariant = Color(0xFF121215)
         )
     } else accentedScheme
 
     val finalScheme = if (highContrast) {
         oledScheme.copy(
             outline = if (darkTheme) Color.White else Color.Black,
+            outlineVariant = if (darkTheme) Color.White.copy(alpha = 0.65f) else Color.Black.copy(alpha = 0.55f),
             onSurface = if (darkTheme) Color.White else Color.Black,
             onBackground = if (darkTheme) Color.White else Color.Black
         )
@@ -130,8 +155,8 @@ fun WBroserTheme(
     val customShapes = Shapes(
         small = RoundedCornerShape((r * 0.65f).dp),
         medium = RoundedCornerShape(r.dp),
-        large = RoundedCornerShape((r * 1.4f).coerceAtMost(32f).dp),
-        extraLarge = RoundedCornerShape((r * 1.6f).coerceAtMost(36f).dp)
+        large = RoundedCornerShape((r * 1.45f).coerceAtMost(28f).dp),
+        extraLarge = RoundedCornerShape((r * 1.75f).coerceAtMost(32f).dp)
     )
 
     val fontFamily = when (uiFontChoice) {
@@ -142,6 +167,7 @@ fun WBroserTheme(
     val sc = uiFontScale.coerceIn(0.85f, 1.3f)
     val customTypography = WBroserTypography.copy(
         displayLarge = WBroserTypography.displayLarge.copy(fontSize = WBroserTypography.displayLarge.fontSize * sc),
+        headlineLarge = WBroserTypography.headlineLarge.copy(fontSize = WBroserTypography.headlineLarge.fontSize * sc),
         headlineMedium = WBroserTypography.headlineMedium.copy(fontSize = WBroserTypography.headlineMedium.fontSize * sc),
         titleLarge = WBroserTypography.titleLarge.copy(fontFamily = fontFamily, fontSize = WBroserTypography.titleLarge.fontSize * sc),
         titleMedium = WBroserTypography.titleMedium.copy(fontFamily = fontFamily, fontSize = WBroserTypography.titleMedium.fontSize * sc),

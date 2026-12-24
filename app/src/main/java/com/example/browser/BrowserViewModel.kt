@@ -401,6 +401,72 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.DocStudioHub(1)) }
             return
         }
+        if (trimmed.equals("wbroser://omnibox", true) || trimmed.equals("wbroser://search", true)) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.OmniboxProHub(0)) }
+            return
+        }
+        if (trimmed.equals("wbroser://keybindings", true) || trimmed.equals("wbroser://gestures", true)) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.OmniboxProHub(2)) }
+            return
+        }
+        if (trimmed.equals("browser://policy", true) || trimmed.equals("wbroser://policy", true) ||
+            trimmed.equals("chrome://policy", true) || trimmed.equals("wbroser://enterprise", true)
+        ) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.EnterpriseHub(0)) }
+            return
+        }
+        if (trimmed.equals("wbroser://downloads-pro", true) || trimmed.equals("browser://downloads-pro", true)) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.DownloadProHub(0)) }
+            return
+        }
+        if (trimmed.equals("wbroser://vault", true) || trimmed.equals("browser://passwords", true) || trimmed.equals("wbroser://passwords", true)) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.VaultProHub(0)) }
+            return
+        }
+        if (trimmed.equals("wbroser://a11y", true) || trimmed.equals("browser://accessibility", true) || trimmed.equals("wbroser://accessibility", true)) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.A11yProHub(0)) }
+            return
+        }
+        if (trimmed.equals("wbroser://mobile", true) || trimmed.equals("browser://mobile", true)) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.MobileProHub(0)) }
+            return
+        }
+        if (trimmed.equals("wbroser://mail", true) || trimmed.equals("browser://mail", true) || trimmed.equals("wbroser://comm", true)) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.CommProHub(0)) }
+            return
+        }
+        if (trimmed.equals("wbroser://calendar", true) || trimmed.equals("browser://calendar", true)) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.CommProHub(1)) }
+            return
+        }
+        if (trimmed.equals("wbroser://rss", true) || trimmed.equals("browser://rss", true) || trimmed.equals("wbroser://feeds", true)) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.CommProHub(2)) }
+            return
+        }
+        if (trimmed.equals("wbroser://internals", true) || trimmed.equals("browser://internals", true) ||
+            trimmed.equals("wbroser://kernel", true) || trimmed.equals("wbroser://memory", true)
+        ) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.KernelProHub(0)) }
+            return
+        }
+        if (trimmed.equals("wbroser://media-internals", true) || trimmed.equals("browser://media-internals", true) ||
+            trimmed.equals("wbroser://media", true) || trimmed.equals("wbroser://dsp", true)
+        ) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.MediaProHub(0)) }
+            return
+        }
+        if (trimmed.equals("wbroser://gpu", true) || trimmed.equals("browser://gpu", true) ||
+            trimmed.equals("wbroser://webgl", true) || trimmed.equals("wbroser://webgpu", true)
+        ) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.GpuProHub(0)) }
+            return
+        }
+        if (trimmed.equals("wbroser://scripts", true) || trimmed.equals("browser://scripts", true) ||
+            trimmed.equals("wbroser://userscripts", true) || trimmed.equals("wbroser://macros", true)
+        ) {
+            _uiState.update { it.copy(isOmniboxFocused = false, omniboxQuery = "", activeSheet = ActiveSheet.ScriptProHub(0)) }
+            return
+        }
 
         // Keyword "ai " routes directly to grounded AI search!
         if (trimmed.startsWith("ai ", ignoreCase = true)) {

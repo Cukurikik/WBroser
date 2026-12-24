@@ -44,7 +44,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -191,6 +193,31 @@ import com.example.securityhardening.presentation.SecurityHardeningViewModel
 import com.example.docstudio.domain.DocStudioEngine
 import com.example.docstudio.presentation.DocStudioHubSheetContent
 import com.example.docstudio.presentation.DocStudioViewModel
+import com.example.omniboxpro.domain.OmniboxProEngine
+import com.example.omniboxpro.presentation.OmniboxProViewModel
+import com.example.omniboxpro.presentation.QuickBookmarkFloatDialog
+import com.example.enterprise.domain.EnterpriseEngine
+import com.example.enterprise.presentation.EmergencyBroadcastBar
+import com.example.enterprise.presentation.EnterpriseSessionLockOverlay
+import com.example.enterprise.presentation.EnterpriseViewModel
+import com.example.enterprise.presentation.ManagedOrganizationBanner
+import com.example.enterprise.presentation.WorkProfileBadge
+import com.example.downloadpro.domain.DownloadProEngine
+import com.example.downloadpro.domain.TaskStatusPro
+import com.example.downloadpro.presentation.DownloadDropzoneOverlay
+import com.example.downloadpro.presentation.DownloadProViewModel
+import com.example.vaultpro.domain.VaultProEngine
+import com.example.vaultpro.presentation.VaultProViewModel
+import com.example.a11ypro.domain.A11yProEngine
+import com.example.a11ypro.presentation.A11yLiveOverlays
+import com.example.a11ypro.presentation.A11yProViewModel
+import com.example.mobilepro.presentation.MobileLiveOverlays
+import com.example.mobilepro.presentation.MobileProViewModel
+import com.example.commpro.presentation.CommProViewModel
+import com.example.kernelpro.presentation.KernelProViewModel
+import com.example.mediapro.presentation.MediaProViewModel
+import com.example.gpupro.presentation.GpuProViewModel
+import com.example.scriptpro.presentation.ScriptProViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
@@ -202,7 +229,9 @@ import com.example.ui.components.CommandPaletteDialog
 import com.example.ui.components.CreateGroupDialog
 import com.example.ui.components.EditTabDialog
 import com.example.ui.components.ExtendedSheetHubContent
+import com.example.ui.components.FeatureHubSheetContent
 import com.example.ui.components.FindInPageBar
+import com.example.ui.components.WBrowserBottomNavigationBar
 import com.example.ui.components.HorizontalTabStrip
 import com.example.ui.components.LinkPreviewDialog
 import com.example.ui.components.MiniBrowserFloatingWindow
@@ -248,7 +277,19 @@ class MainActivity : ComponentActivity() {
     private val dataPrivacyViewModel: DataPrivacyViewModel by viewModels()
     private val securityHardeningViewModel: SecurityHardeningViewModel by viewModels()
     private val docStudioViewModel: DocStudioViewModel by viewModels()
+    private val omniboxProViewModel: OmniboxProViewModel by viewModels()
+    private val enterpriseViewModel: EnterpriseViewModel by viewModels()
+    private val downloadProViewModel: DownloadProViewModel by viewModels()
+    private val vaultProViewModel: VaultProViewModel by viewModels()
+    private val a11yProViewModel: A11yProViewModel by viewModels()
+    private val mobileProViewModel: MobileProViewModel by viewModels()
+    private val commProViewModel: CommProViewModel by viewModels()
+    private val kernelProViewModel: KernelProViewModel by viewModels()
+    private val mediaProViewModel: MediaProViewModel by viewModels()
+    private val gpuProViewModel: GpuProViewModel by viewModels()
+    private val scriptProViewModel: ScriptProViewModel by viewModels()
     private val pendingPinnedCloseTab = MutableStateFlow<TabItem?>(null)
+    private var lastCtrlKTimestampMs: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -529,6 +570,15 @@ class MainActivity : ComponentActivity() {
                     securityHardeningViewModel.inspectUrlWarnings(url)?.let { warning ->
                         viewModel.showToast(warning)
                     }
+                },
+                getOmniboxNavScript = {
+                    OmniboxProEngine.buildKeyboardNavAndGesturesJs(omniboxProViewModel.state.value.settings)
+                },
+                onOpenSearchDiscovered = { rawJson ->
+                    omniboxProViewModel.onOpenSearchProbeResult(rawJson)
+                },
+                getEnterpriseScript = { url ->
+                    EnterpriseEngine.buildEnterpriseEnforcementJs(enterpriseViewModel.state.value.config, url)
                 }
             )
         )
@@ -588,9 +638,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Apply FLAG_SECURE screenshot blocker in Incognito when enabled
-            LaunchedEffect(privacyState.settings.blockScreenshotsInIncognito, state.activeTab?.isIncognito) {
-                if (privacyState.settings.blockScreenshotsInIncognito && state.activeTab?.isIncognito == true) {
+            // Apply FLAG_SECURE screenshot blocker in Incognito or Vault screen when enabled
+            val vaultFlagSecureState by vaultProViewModel.state.collectAsStateWithLifecycle()
+            LaunchedEffect(
+                privacyState.settings.blockScreenshotsInIncognito,
+                state.activeTab?.isIncognito,
+                vaultFlagSecureState.settings.maskInScreenshots,
+                state.activeSheet
+            ) {
+                val blockIncognito = privacyState.settings.blockScreenshotsInIncognito && state.activeTab?.isIncognito == true
+                val blockVault = vaultFlagSecureState.settings.maskInScreenshots && state.activeSheet is ActiveSheet.VaultProHub
+                if (blockIncognito || blockVault) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -640,6 +698,17 @@ class MainActivity : ComponentActivity() {
                     dataPrivacyViewModel = dataPrivacyViewModel,
                     securityHardeningViewModel = securityHardeningViewModel,
                     docStudioViewModel = docStudioViewModel,
+                    omniboxProViewModel = omniboxProViewModel,
+                    enterpriseViewModel = enterpriseViewModel,
+                    downloadProViewModel = downloadProViewModel,
+                    vaultProViewModel = vaultProViewModel,
+                    a11yProViewModel = a11yProViewModel,
+                    mobileProViewModel = mobileProViewModel,
+                    commProViewModel = commProViewModel,
+                    kernelProViewModel = kernelProViewModel,
+                    mediaProViewModel = mediaProViewModel,
+                    gpuProViewModel = gpuProViewModel,
+                    scriptProViewModel = scriptProViewModel,
                     pinnedCloseConfirmTab = pinnedCloseTarget,
                     onClearPinnedCloseConfirm = { pendingPinnedCloseTab.value = null },
                     onEnterPip = { enterBrowserPip() }
@@ -670,6 +739,20 @@ class MainActivity : ComponentActivity() {
                     viewModel.openSheet(ActiveSheet.DocStudioHub(0))
                 raw.equals("wbroser://print", true) ->
                     viewModel.openSheet(ActiveSheet.DocStudioHub(1))
+                raw.equals("wbroser://mail", true) || raw.equals("wbroser://comm", true) ->
+                    viewModel.openSheet(ActiveSheet.CommProHub(0))
+                raw.equals("wbroser://calendar", true) ->
+                    viewModel.openSheet(ActiveSheet.CommProHub(1))
+                raw.equals("wbroser://rss", true) ->
+                    viewModel.openSheet(ActiveSheet.CommProHub(2))
+                raw.equals("wbroser://internals", true) || raw.equals("wbroser://kernel", true) || raw.equals("wbroser://memory", true) ->
+                    viewModel.openSheet(ActiveSheet.KernelProHub(0))
+                raw.equals("wbroser://media-internals", true) || raw.equals("wbroser://media", true) || raw.equals("wbroser://dsp", true) ->
+                    viewModel.openSheet(ActiveSheet.MediaProHub(0))
+                raw.equals("wbroser://gpu", true) || raw.equals("browser://gpu", true) || raw.equals("wbroser://webgl", true) || raw.equals("wbroser://webgpu", true) ->
+                    viewModel.openSheet(ActiveSheet.GpuProHub(0))
+                raw.equals("wbroser://scripts", true) || raw.equals("browser://scripts", true) || raw.equals("wbroser://userscripts", true) || raw.equals("wbroser://macros", true) ->
+                    viewModel.openSheet(ActiveSheet.ScriptProHub(0))
                 raw.equals("wbroser://newtab", true) -> viewModel.createTab()
                 raw.equals("wbroser://incognito", true) -> viewModel.createTab(isIncognito = true)
                 else -> viewModel.handleIncomingUrl(raw)
@@ -694,6 +777,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        vaultProViewModel.onAppBackgroundedOrScreenLocked()
         if (privacyViewModel.state.value.settings.autoDeleteCookiesOnExit) {
             privacyViewModel.clearAllCookiesAndStorage()
         }
@@ -711,13 +795,42 @@ class MainActivity : ComponentActivity() {
         viewModel.onAppBackground()
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        kernelProViewModel.onSystemMemoryPressure(level)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             when {
                 event.keyCode == KeyEvent.KEYCODE_F11 -> {
                     viewModel.toggleFullScreen(); return true
                 }
+                event.isCtrlPressed && event.isShiftPressed && event.keyCode == KeyEvent.KEYCODE_L -> {
+                    viewModel.pasteAndGo(); return true
+                }
+                event.isCtrlPressed && event.keyCode == KeyEvent.KEYCODE_L -> {
+                    viewModel.setOmniboxFocused(true); return true
+                }
+                event.isAltPressed && event.keyCode == KeyEvent.KEYCODE_D -> {
+                    viewModel.setOmniboxFocused(true); return true
+                }
+                event.keyCode == KeyEvent.KEYCODE_F6 -> {
+                    viewModel.setOmniboxFocused(true); return true
+                }
+                event.isAltPressed && event.isShiftPressed && event.keyCode == KeyEvent.KEYCODE_B -> {
+                    val cur = omniboxProViewModel.state.value.quickBookmarkFloatOpen
+                    omniboxProViewModel.toggleQuickBookmarkFloat(!cur)
+                    return true
+                }
+                event.isCtrlPressed && event.keyCode == KeyEvent.KEYCODE_S &&
+                    (System.currentTimeMillis() - lastCtrlKTimestampMs) < 1200L -> {
+                    lastCtrlKTimestampMs = 0L
+                    viewModel.openSheet(ActiveSheet.OmniboxProHub(2))
+                    return true
+                }
                 event.isCtrlPressed && event.keyCode == KeyEvent.KEYCODE_K -> {
+                    lastCtrlKTimestampMs = System.currentTimeMillis()
                     viewModel.openSheet(ActiveSheet.CommandPalette); return true
                 }
                 event.isCtrlPressed && event.keyCode == KeyEvent.KEYCODE_D -> {
@@ -786,6 +899,17 @@ private fun WBroserApp(
     dataPrivacyViewModel: DataPrivacyViewModel,
     securityHardeningViewModel: SecurityHardeningViewModel,
     docStudioViewModel: DocStudioViewModel,
+    omniboxProViewModel: OmniboxProViewModel,
+    enterpriseViewModel: EnterpriseViewModel,
+    downloadProViewModel: DownloadProViewModel,
+    vaultProViewModel: VaultProViewModel,
+    a11yProViewModel: A11yProViewModel,
+    mobileProViewModel: MobileProViewModel,
+    commProViewModel: CommProViewModel,
+    kernelProViewModel: KernelProViewModel,
+    mediaProViewModel: MediaProViewModel,
+    gpuProViewModel: GpuProViewModel,
+    scriptProViewModel: ScriptProViewModel,
     pinnedCloseConfirmTab: TabItem?,
     onClearPinnedCloseConfirm: () -> Unit,
     onEnterPip: () -> Unit
@@ -810,6 +934,12 @@ private fun WBroserApp(
     val docState by docStudioViewModel.state.collectAsStateWithLifecycle()
     val docRenderedBitmaps by docStudioViewModel.renderedBitmaps.collectAsStateWithLifecycle()
     val docComicBitmap by docStudioViewModel.comicPageBitmap.collectAsStateWithLifecycle()
+    val omniProState by omniboxProViewModel.state.collectAsStateWithLifecycle()
+    val enterpriseState by enterpriseViewModel.state.collectAsStateWithLifecycle()
+    val dlProState by downloadProViewModel.state.collectAsStateWithLifecycle()
+    val vaultProState by vaultProViewModel.state.collectAsStateWithLifecycle()
+    val a11yProState by a11yProViewModel.state.collectAsStateWithLifecycle()
+    val mobileProState by mobileProViewModel.state.collectAsStateWithLifecycle()
     val cust = custState.settings
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1451,6 +1581,93 @@ private fun WBroserApp(
             }
         }
     }
+    var pendingOmniboxJsonContent by remember { mutableStateOf("") }
+    val omniboxJsonSaveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null && pendingOmniboxJsonContent.isNotBlank()) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(pendingOmniboxJsonContent.toByteArray(Charsets.UTF_8)) }
+                omniboxProViewModel.showBanner("Konfigurasi JSON berhasil diekspor.")
+            }.onFailure { omniboxProViewModel.showBanner("Gagal mengekspor berkas JSON.") }
+        }
+    }
+    val omniboxEnginesImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()?.let { omniboxProViewModel.importEnginesJson(it) }
+        }
+    }
+    val omniboxKeybindingsImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()?.let { omniboxProViewModel.importKeybindingsJson(it) }
+        }
+    }
+    var pendingEnterpriseExportContent by remember { mutableStateOf("") }
+    val enterpriseExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null && pendingEnterpriseExportContent.isNotBlank()) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(pendingEnterpriseExportContent.toByteArray(Charsets.UTF_8)) }
+                enterpriseViewModel.showBanner("Berkas kebijakan/audit berhasil diekspor.")
+            }.onFailure { enterpriseViewModel.showBanner("Gagal mengekspor berkas.") }
+        }
+    }
+    var pendingDownloadProExportContent by remember { mutableStateOf("") }
+    val downloadProExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null && pendingDownloadProExportContent.isNotBlank()) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(pendingDownloadProExportContent.toByteArray(Charsets.UTF_8)) }
+                downloadProViewModel.showBanner("Riwayat/daftar unduhan berhasil diekspor.")
+            }.onFailure { downloadProViewModel.showBanner("Gagal mengekspor berkas unduhan.") }
+        }
+    }
+    val downloadBatchImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()?.let { text ->
+                val urls = DownloadProEngine.parseBatchUrls(text)
+                downloadProViewModel.enqueueBatch(urls)
+            }
+        }
+    }
+    var pendingVaultExportContent by remember { mutableStateOf("") }
+    val vaultExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null && pendingVaultExportContent.isNotBlank()) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(pendingVaultExportContent.toByteArray(Charsets.UTF_8)) }
+                vaultProViewModel.showBanner("Cadangan/ekspor brankas berhasil disimpan.")
+            }.onFailure { vaultProViewModel.showBanner("Gagal menyimpan berkas brankas.") }
+        }
+    }
+    val vaultCsvImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()?.let { vaultProViewModel.importCsvOrJson(it) }
+        }
+    }
+    val vaultKdbxLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }.getOrNull()?.let { bytes ->
+                val (_, info) = VaultProEngine.inspectKdbxHeader(bytes)
+                vaultProViewModel.showBanner(info)
+            }
+        }
+    }
+    val vaultCertLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }.getOrNull()?.let { bytes ->
+                val fname = uri.lastPathSegment?.substringAfterLast('/') ?: "sertifikat.p12"
+                vaultProViewModel.registerClientCert(fname, fname, bytes, 365L)
+            }
+        }
+    }
     var pendingDataPrivacyExportContent by remember { mutableStateOf("") }
     val dataPrivacyExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null && pendingDataPrivacyExportContent.isNotBlank()) {
@@ -1628,12 +1845,24 @@ private fun WBroserApp(
 
     val suggestions = remember(
         state.omniboxQuery,
-        state.searchEngines,
+        omniProState,
         state.allTabs,
+        state.groups,
         state.bookmarks,
-        state.history
+        state.history,
+        libState.downloads,
+        currentHost
     ) {
-        viewModel.buildOmniboxSuggestions(state.omniboxQuery)
+        OmniboxProEngine.buildSuggestions(
+            rawQuery = state.omniboxQuery,
+            proState = omniProState,
+            tabs = state.allTabs,
+            groups = state.groups,
+            bookmarks = state.bookmarks,
+            history = state.history,
+            downloads = libState.downloads,
+            currentHost = currentHost
+        )
     }
 
     val shareExternal: (String) -> Unit = { text ->
@@ -1750,7 +1979,7 @@ private fun WBroserApp(
     }
 
     val isImmersive = state.isFullScreen || cust.zenFocusMode
-    val hideOmniboxHere = cust.hideAddressBarOnNewTab && state.activeTab?.url == HOME_URL && !state.isOmniboxFocused
+    val hideOmniboxHere = (state.activeTab?.url == HOME_URL && !state.isOmniboxFocused) || cust.hideAddressBarOnNewTab
 
     CompositionLocalProvider(
         LocalLayoutDirection provides if (expState.a11y.rtlLayoutOverride) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -1814,8 +2043,18 @@ private fun WBroserApp(
             val omniboxChromeBlock: @Composable () -> Unit = {
                 if (!isImmersive && !hideOmniboxHere) {
                     Column(
-                        modifier = chromeModifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = chromeModifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
+                        if (enterpriseState.config.emergencyBroadcast.isNotBlank()) {
+                            EmergencyBroadcastBar(
+                                message = enterpriseState.config.emergencyBroadcast,
+                                onDismiss = { enterpriseViewModel.updateConfig { it.copy(emergencyBroadcast = "") } },
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                        }
+                        if (enterpriseState.config.workProfileBadgeEnabled) {
+                            WorkProfileBadge(modifier = Modifier.padding(bottom = 4.dp))
+                        }
                         OmniboxBar(
                             activeTab = state.activeTab,
                             isFocused = state.isOmniboxFocused,
@@ -1825,9 +2064,31 @@ private fun WBroserApp(
                             searchEngines = state.searchEngines,
                             suggestions = suggestions,
                             clipboardText = clipboardSnapshot,
+                            proState = omniProState,
+                            isBookmarked = state.bookmarks.any { it.url == state.activeTab?.url },
                             onFocusToggle = { viewModel.setOmniboxFocused(it) },
                             onQueryChange = { viewModel.updateOmniboxQuery(it) },
-                            onSubmit = { q, force -> viewModel.submitOmnibox(q, force) },
+                            onSubmit = { q, force ->
+                                val trimmed = q.trim()
+                                if (trimmed.startsWith("wbroser://", true) || trimmed.startsWith("browser://", true) ||
+                                    trimmed.startsWith("chrome://", true) || trimmed.startsWith("ai ", true) ||
+                                    trimmed.startsWith("note ", true) || trimmed.startsWith("todo ", true)
+                                ) {
+                                    viewModel.submitOmnibox(trimmed, force)
+                                } else {
+                                    val activeEng = omniProState.engines.firstOrNull { it.id == omniProState.selectedEngineId }
+                                        ?: omniProState.engines.firstOrNull { it.isDefault }
+                                    val resolved = OmniboxProEngine.resolveAdvancedInput(
+                                        raw = trimmed,
+                                        engines = omniProState.engines,
+                                        selectedEngine = activeEng,
+                                        settings = omniProState.settings,
+                                        currentHost = currentHost
+                                    )
+                                    omniboxProViewModel.recordSearchQuery(trimmed)
+                                    viewModel.submitOmnibox(resolved, force)
+                                }
+                            },
                             onSuggestionClick = { item ->
                                 when (item.type) {
                                     SuggestionType.CALC, SuggestionType.CONVERTER -> {
@@ -1842,8 +2103,38 @@ private fun WBroserApp(
                                         viewModel.selectTab(item.actionValue)
                                         viewModel.setOmniboxFocused(false)
                                     }
-                                    SuggestionType.SEARCH_ENGINE -> viewModel.updateOmniboxQuery(item.actionValue)
-                                    SuggestionType.SEARCH_QUERY -> viewModel.submitOmnibox(item.actionValue, forceSearch = true)
+                                    SuggestionType.SEARCH_ENGINE -> {
+                                        if (item.actionValue.startsWith(">")) {
+                                            when (item.actionValue.drop(1)) {
+                                                "clear_cache" -> { viewModel.webViewPool.freeMemoryAndCache(); viewModel.showToast("Cache dibersihkan") }
+                                                "toggle_dark_mode" -> viewModel.updateSettings { it.copy(darkThemeOverride = !(it.darkThemeOverride ?: false)) }
+                                                "new_incognito" -> viewModel.createTab(isIncognito = true)
+                                                "open_pdf" -> viewModel.openSheet(ActiveSheet.DocStudioHub(0))
+                                                "open_settings" -> viewModel.openSheet(ActiveSheet.Settings)
+                                                "open_omnibox_hub" -> viewModel.openSheet(ActiveSheet.OmniboxProHub(0))
+                                                "copy_domain" -> viewModel.copyToClipboard("Domain", currentHost, "Domain disalin: $currentHost")
+                                                "copy_title" -> state.activeTab?.let { viewModel.copyToClipboard("Judul", it.displayTitle, "Judul disalin") }
+                                                "go_up_dir" -> state.activeTab?.let { viewModel.navigateTab(it.id, OmniboxProEngine.goUpOneDirectory(it.url)) }
+                                                "go_site_root" -> state.activeTab?.let { viewModel.navigateTab(it.id, OmniboxProEngine.goToSiteRoot(it.url)) }
+                                            }
+                                            viewModel.setOmniboxFocused(false)
+                                        } else {
+                                            viewModel.updateOmniboxQuery(item.actionValue)
+                                        }
+                                    }
+                                    SuggestionType.SEARCH_QUERY -> {
+                                        omniboxProViewModel.recordSearchQuery(item.actionValue)
+                                        val activeEng = omniProState.engines.firstOrNull { it.id == omniProState.selectedEngineId }
+                                            ?: omniProState.engines.firstOrNull { it.isDefault }
+                                        val resolved = OmniboxProEngine.resolveAdvancedInput(
+                                            raw = item.actionValue,
+                                            engines = omniProState.engines,
+                                            selectedEngine = activeEng,
+                                            settings = omniProState.settings,
+                                            currentHost = currentHost
+                                        )
+                                        viewModel.submitOmnibox(resolved, forceSearch = true)
+                                    }
                                     SuggestionType.BOOKMARK, SuggestionType.HISTORY -> {
                                         viewModel.submitOmnibox(item.actionValue, forceSearch = false)
                                     }
@@ -1859,7 +2150,36 @@ private fun WBroserApp(
                                 val current = state.activeTab?.displayTitle.orEmpty()
                                 viewModel.setOmniboxFocused(true)
                                 viewModel.updateOmniboxQuery(if (current.isNotBlank() && state.activeTab?.url != HOME_URL) "ai ringkas $current" else "ai ")
-                            }
+                            },
+                            onSelectEngine = { omniboxProViewModel.selectActiveEngine(it) },
+                            onRemoveSearchHistoryItem = { omniboxProViewModel.removeSearchHistoryItem(it) },
+                            onClearSearchHistory = { omniboxProViewModel.clearSearchHistory() },
+                            onSeparateSearchQueryChange = { omniboxProViewModel.setSeparateSearchQuery(it) },
+                            onSeparateSearchSubmit = { q ->
+                                val activeEng = omniProState.engines.firstOrNull { it.id == omniProState.selectedEngineId }
+                                    ?: omniProState.engines.firstOrNull { it.isDefault }
+                                omniboxProViewModel.recordSearchQuery(q)
+                                val url = OmniboxProEngine.resolveAdvancedInput(
+                                    raw = q,
+                                    engines = omniProState.engines,
+                                    selectedEngine = activeEng,
+                                    settings = omniProState.settings,
+                                    currentHost = currentHost
+                                )
+                                omniboxProViewModel.setSeparateSearchQuery("")
+                                viewModel.submitOmnibox(url, forceSearch = true)
+                            },
+                            onToggleBookmark = { viewModel.toggleBookmarkCurrent() },
+                            onOpenQr = { viewModel.openSheet(ActiveSheet.QrCode) },
+                            onOpenOmniboxHub = { viewModel.openSheet(ActiveSheet.OmniboxProHub(0)) },
+                            onOpenTranslate = { viewModel.openSheet(ActiveSheet.ExperimentalHub(1)) },
+                            onOpenPasswords = { viewModel.openSheet(ActiveSheet.PrivacyVault) },
+                            onGoHome = {
+                                state.activeTab?.let { viewModel.navigateTab(it.id, HOME_URL) } ?: viewModel.createTab(HOME_URL)
+                            },
+                            tabCount = state.currentWindowTabs.size,
+                            onOpenTabSwitcher = { viewModel.openSheet(ActiveSheet.TabSwitcher) },
+                            onOpenMenu = { viewModel.openSheet(ActiveSheet.BrowserMenu) }
                         )
 
                         if (!useVerticalRail && !powerState.settings.popOutMinimalMode) {
@@ -1971,6 +2291,7 @@ private fun WBroserApp(
                             splitDirection = powerState.settings.splitDirection,
                             onSwapSplitPanes = { viewModel.swapSplitPanes() },
                             onDetachSplitPane = { viewModel.detachSplitPane(it) },
+                            onOpenSheet = { viewModel.openSheet(it) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -1997,6 +2318,65 @@ private fun WBroserApp(
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .padding(12.dp)
+                        )
+                    }
+
+                    if (dlProState.settings.floatingDropzoneEnabled) {
+                        val activeDlCount = dlProState.items.count { it.status == TaskStatusPro.RUNNING || it.status == TaskStatusPro.QUEUED }
+                        DownloadDropzoneOverlay(
+                            activeCount = activeDlCount,
+                            onPasteDownload = {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                val clipText = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty().trim()
+                                if (clipText.startsWith("http://", true) || clipText.startsWith("https://", true)) {
+                                    downloadProViewModel.enqueueDownload(clipText)
+                                }
+                                viewModel.openSheet(ActiveSheet.DownloadProHub(0))
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 16.dp, bottom = 84.dp)
+                        )
+                    }
+
+                    if (a11yProState.settings.brightnessDimmerPercent > 0 ||
+                        a11yProState.settings.readingMaskEnabled ||
+                        a11yProState.settings.readingLineGuideEnabled ||
+                        a11yProState.settings.onScreenNavToolbar
+                    ) {
+                        A11yLiveOverlays(
+                            settings = a11yProState.settings,
+                            readingGuideFractionY = a11yProState.readingGuideFractionY,
+                            onGuideDragY = { a11yProViewModel.setReadingGuideFraction(it) },
+                            onScrollUp = {
+                                state.activeTab?.let { tab ->
+                                    viewModel.webViewPool.evaluateCustomJs(tab.id, A11yProEngine.buildOverlapScrollJs(false, a11yProState.settings.pageScrollOverlapPercent)) {}
+                                }
+                            },
+                            onScrollDown = {
+                                state.activeTab?.let { tab ->
+                                    viewModel.webViewPool.evaluateCustomJs(tab.id, A11yProEngine.buildOverlapScrollJs(true, a11yProState.settings.pageScrollOverlapPercent)) {}
+                                }
+                            },
+                            onBack = { viewModel.goBack() },
+                            onForward = { viewModel.goForward() },
+                            onReload = { viewModel.reload(false) },
+                            onCloseTab = { state.activeTab?.let { viewModel.closeTab(it.id) } }
+                        )
+                    }
+
+                    if (mobileProState.settings.floatingNavBubbleEnabled ||
+                        (mobileProState.settings.showOfflinePill && mobileProState.diagnostics.isOffline) ||
+                        (mobileProState.settings.lowBatteryOledDimming && mobileProState.diagnostics.batteryPercent in 1..19 && !mobileProState.diagnostics.isCharging)
+                    ) {
+                        MobileLiveOverlays(
+                            settings = mobileProState.settings,
+                            diagnostics = mobileProState.diagnostics,
+                            onBack = { viewModel.goBack() },
+                            onForward = { viewModel.goForward() },
+                            onNewTab = { viewModel.createTab() },
+                            onScanQr = { viewModel.openSheet(ActiveSheet.QrCode) },
+                            onReload = { viewModel.reload(false) }
                         )
                     }
 
@@ -2191,125 +2571,30 @@ private fun WBroserApp(
                     omniboxChromeBlock()
                 }
 
-                // Bottom Navigation Toolbar (Back/Forward with Long-Press History Menu, Command Palette, Tab Counter Badge, Menu)
+                // Bottom Navigation Toolbar (Midnight Sapphire Glass 5-tab dock)
                 if (!isImmersive && state.activeSheet != ActiveSheet.TabSwitcher) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 4.dp,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceAround,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
-                        ) {
-                            // Back (long press -> Tab History Menu)
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .combinedClickable(
-                                        onClick = { viewModel.goBack() },
-                                        onLongClick = { viewModel.openTabHistorySheet(isForward = false) }
-                                    )
-                                    .testTag("nav_back_button")
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.cd_back),
-                                    tint = if (state.activeTab?.canGoBack == true || state.activeTab?.url != HOME_URL) {
-                                        MaterialTheme.colorScheme.onSurface
-                                    } else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                                )
-                            }
-
-                            // Forward (long press -> Tab History Menu)
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .combinedClickable(
-                                        onClick = { viewModel.goForward() },
-                                        onLongClick = { viewModel.openTabHistorySheet(isForward = true) }
-                                    )
-                                    .testTag("nav_forward_button")
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = stringResource(R.string.cd_forward),
-                                    tint = if (state.activeTab?.canGoForward == true) {
-                                        MaterialTheme.colorScheme.onSurface
-                                    } else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                                )
-                            }
-
-                            // Quick Command Palette / New Tab trigger
-                            IconButton(
-                                onClick = { viewModel.openSheet(ActiveSheet.CommandPalette) },
-                                modifier = Modifier.testTag("nav_command_palette_button")
-                            ) {
-                                Icon(
-                                    Icons.Filled.Terminal,
-                                    contentDescription = stringResource(R.string.cd_command_palette),
-                                    tint = MaterialTheme.colorScheme.secondary
-                                )
-                            }
-
-                            // New Tab button
-                            IconButton(
-                                onClick = { viewModel.createTab() },
-                                modifier = Modifier.testTag("nav_new_tab_button")
-                            ) {
-                                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_new_tab))
-                            }
-
-                            // Tab Counter Badge (tap -> Tab Switcher, long press -> MRU Cycle!)
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .combinedClickable(
-                                        onClick = { viewModel.openSheet(ActiveSheet.TabSwitcher) },
-                                        onLongClick = { viewModel.cycleMruTab() }
-                                    )
-                                    .testTag("nav_tab_counter_button")
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .border(
-                                            1.8.dp,
-                                            if (state.activeTab?.isIncognito == true) MaterialTheme.colorScheme.tertiary
-                                            else MaterialTheme.colorScheme.onSurface,
-                                            RoundedCornerShape(7.dp)
-                                        )
-                                ) {
-                                    Text(
-                                        text = if (state.currentWindowTabs.size > 99) "99+" else state.currentWindowTabs.size.toString(),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-
-                            // Browser Menu
-                            IconButton(
-                                onClick = { viewModel.openSheet(ActiveSheet.BrowserMenu) },
-                                modifier = Modifier.testTag("nav_menu_button")
-                            ) {
-                                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_menu))
-                            }
-                        }
-                    }
+                    WBrowserBottomNavigationBar(
+                        isHomePage = state.activeTab?.url == HOME_URL,
+                        isFeatureHubActive = state.activeSheet is ActiveSheet.FeatureHub,
+                        isMenuActive = state.activeSheet == ActiveSheet.BrowserMenu,
+                        isIncognito = state.activeTab?.isIncognito == true,
+                        canGoBack = state.activeTab?.canGoBack == true,
+                        canGoForward = state.activeTab?.canGoForward == true,
+                        tabCount = state.currentWindowTabs.size,
+                        onGoHome = {
+                            state.activeTab?.let { viewModel.navigateTab(it.id, HOME_URL) } ?: viewModel.createTab(HOME_URL)
+                        },
+                        onOpenFeatureHub = { viewModel.openSheet(ActiveSheet.FeatureHub("Semua")) },
+                        onOpenTabSwitcher = { viewModel.openSheet(ActiveSheet.TabSwitcher) },
+                        onCreateNewTab = { viewModel.createTab() },
+                        onCycleMruTab = { viewModel.cycleMruTab() },
+                        onOpenBookmarks = { viewModel.openSheet(ActiveSheet.LibraryHub(0)) },
+                        onOpenMenu = { viewModel.openSheet(ActiveSheet.BrowserMenu) },
+                        onBack = { viewModel.goBack() },
+                        onBackLongClick = { viewModel.openTabHistorySheet(isForward = false) },
+                        onForward = { viewModel.goForward() },
+                        onForwardLongClick = { viewModel.openTabHistorySheet(isForward = true) }
+                    )
                 }
             }
         }
@@ -2328,7 +2613,11 @@ private fun WBroserApp(
             onSelectTab = { viewModel.selectTab(it) },
             onOpenUrl = { url -> state.activeTab?.let { viewModel.navigateTab(it.id, url) } ?: viewModel.createTab(url) },
             onRunAiSearch = { viewModel.runAiGroundedSearch(it) },
-            onDismiss = { viewModel.dismissSheet() }
+            onDismiss = { viewModel.dismissSheet() },
+            recentCommandIds = omniProState.recentCommandIds,
+            chainingEnabled = omniProState.settings.commandPaletteChaining,
+            onToggleChaining = { enabled -> omniboxProViewModel.updateSettings { it.copy(commandPaletteChaining = enabled) } },
+            onRecordRecentCommand = { omniboxProViewModel.recordRecentCommand(it) }
         )
         is ActiveSheet.EditTab -> {
             val tab = state.allTabs.firstOrNull { it.id == sheet.tabId }
@@ -2349,7 +2638,18 @@ private fun WBroserApp(
         else -> {
             ModalBottomSheet(
                 onDismissRequest = { viewModel.dismissSheet() },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 0.dp,
+                dragHandle = {
+                    BottomSheetDefaults.DragHandle(
+                        width = 36.dp,
+                        height = 3.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                }
             ) {
                 when (sheet) {
                     ActiveSheet.BrowserMenu -> BrowserMenuSheetContent(
@@ -2426,7 +2726,48 @@ private fun WBroserApp(
                         onOpenPowerTabHub = { viewModel.openSheet(ActiveSheet.PowerTabHub(0)) },
                         onOpenDataPrivacyHub = { viewModel.openSheet(ActiveSheet.DataPrivacyHub(0)) },
                         onOpenSecurityHardening = { viewModel.openSheet(ActiveSheet.SecurityHardeningHub(0)) },
-                        onOpenDocStudio = { viewModel.openSheet(ActiveSheet.DocStudioHub(0)) }
+                        onOpenDocStudio = { viewModel.openSheet(ActiveSheet.DocStudioHub(0)) },
+                        onOpenOmniboxPro = { viewModel.openSheet(ActiveSheet.OmniboxProHub(0)) },
+                        onOpenEnterprise = { viewModel.openSheet(ActiveSheet.EnterpriseHub(0)) },
+                        onOpenDownloadPro = { viewModel.openSheet(ActiveSheet.DownloadProHub(0)) },
+                        onOpenVaultPro = { viewModel.openSheet(ActiveSheet.VaultProHub(0)) },
+                        onOpenA11yPro = { viewModel.openSheet(ActiveSheet.A11yProHub(0)) },
+                        onOpenMobilePro = { viewModel.openSheet(ActiveSheet.MobileProHub(0)) },
+                        onOpenCommPro = { viewModel.openSheet(ActiveSheet.CommProHub(0)) },
+                        onOpenKernelPro = { viewModel.openSheet(ActiveSheet.KernelProHub(0)) },
+                        onOpenMediaPro = { viewModel.openSheet(ActiveSheet.MediaProHub(0)) },
+                        onOpenGpuPro = { viewModel.openSheet(ActiveSheet.GpuProHub(0)) },
+                        onOpenScriptPro = { viewModel.openSheet(ActiveSheet.ScriptProHub(0)) },
+                        onDismiss = { viewModel.dismissSheet() },
+                        onOpenFeatureHub = { viewModel.openSheet(ActiveSheet.FeatureHub("Semua")) },
+                        onNewIncognitoTab = { viewModel.dismissSheet(); viewModel.createTab(isIncognito = true) },
+                        onToggleForceDark = {
+                            customizationViewModel.updateSettings { it.copy(forceDarkWebContent = !it.forceDarkWebContent) }
+                            viewModel.dismissSheet()
+                        },
+                        onToggleSplitScreen = {
+                            viewModel.setTileLayout(if (state.tileLayout == TileLayout.SINGLE) TileLayout.SPLIT_2 else TileLayout.SINGLE)
+                            viewModel.dismissSheet()
+                        },
+                        onOpenTranslate = { viewModel.openSheet(ActiveSheet.ExperimentalHub(1)) }
+                    )
+                    is ActiveSheet.FeatureHub -> FeatureHubSheetContent(
+                        initialCategory = sheet.initialCategory,
+                        onOpenSheet = { target -> viewModel.openSheet(target) },
+                        onOpenAiSearch = {
+                            viewModel.dismissSheet()
+                            viewModel.setOmniboxFocused(true)
+                            viewModel.updateOmniboxQuery("ai ")
+                        },
+                        onCreateIncognitoTab = {
+                            viewModel.dismissSheet()
+                            viewModel.createTab(isIncognito = true)
+                        },
+                        onToggleForceDark = {
+                            customizationViewModel.updateSettings { it.copy(forceDarkWebContent = !it.forceDarkWebContent) }
+                            viewModel.dismissSheet()
+                        },
+                        onClose = { viewModel.dismissSheet() }
                     )
                     ActiveSheet.QrCode -> QrCodeSheetContent(
                         url = state.activeTab?.url ?: HOME_URL,
@@ -2718,13 +3059,13 @@ private fun WBroserApp(
                         },
                         onUpdateDownloadSettings = { libraryViewModel.updateDownloadSettings(it) }
                     )
-                    is ActiveSheet.ExtensionsHub -> ExtensionsHubSheetContent(
+                    is ActiveSheet.ExtensionsHub, ActiveSheet.AiSidebar -> ExtensionsHubSheetContent(
                         state = extState,
                         activeTab = state.activeTab,
                         allTabs = state.allTabs,
                         history = state.history,
                         workspaceNames = state.workspaces.map { it.name },
-                        initialTab = sheet.initialTab,
+                        initialTab = if (sheet is ActiveSheet.ExtensionsHub) sheet.initialTab else 2,
                         onToggleExtension = { extensionsViewModel.installOrToggleExtension(it) },
                         onUpdateExtension = { extensionsViewModel.updateExtension(it) },
                         onRollbackExtension = { extensionsViewModel.rollbackExtension(it) },
@@ -3352,7 +3693,18 @@ private fun WBroserApp(
                     is ActiveSheet.PowerTabHub,
                     is ActiveSheet.DataPrivacyHub,
                     is ActiveSheet.SecurityHardeningHub,
-                    is ActiveSheet.DocStudioHub -> ExtendedSheetHubContent(
+                    is ActiveSheet.DocStudioHub,
+                    is ActiveSheet.OmniboxProHub,
+                    is ActiveSheet.EnterpriseHub,
+                    is ActiveSheet.DownloadProHub,
+                    is ActiveSheet.VaultProHub,
+                    is ActiveSheet.A11yProHub,
+                    is ActiveSheet.MobileProHub,
+                    is ActiveSheet.CommProHub,
+                    is ActiveSheet.KernelProHub,
+                    is ActiveSheet.MediaProHub,
+                    is ActiveSheet.GpuProHub,
+                    is ActiveSheet.ScriptProHub -> ExtendedSheetHubContent(
                         sheet = sheet,
                         state = state,
                         currentHost = currentHost,
@@ -3366,6 +3718,9 @@ private fun WBroserApp(
                         dataPrivacyViewModel = dataPrivacyViewModel,
                         securityHardeningViewModel = securityHardeningViewModel,
                         docStudioViewModel = docStudioViewModel,
+                        omniboxProViewModel = omniboxProViewModel,
+                        enterpriseViewModel = enterpriseViewModel,
+                        downloadProViewModel = downloadProViewModel,
                         onExportSessionText = { filename, text ->
                             pendingSessionExportContent = text
                             sessionExportLauncher.launch(filename)
@@ -3383,12 +3738,67 @@ private fun WBroserApp(
                         onExportDocTextFile = { name, content ->
                             pendingDocTextExportContent = content
                             docTextSaveLauncher.launch(name)
-                        }
+                        },
+                        onExportOmniboxJson = { name, content ->
+                            pendingOmniboxJsonContent = content
+                            omniboxJsonSaveLauncher.launch(name)
+                        },
+                        onImportOmniboxEnginesJson = { omniboxEnginesImportLauncher.launch(arrayOf("application/json", "*/*")) },
+                        onImportOmniboxKeybindingsJson = { omniboxKeybindingsImportLauncher.launch(arrayOf("application/json", "*/*")) },
+                        onExportEnterpriseFile = { name, _, content ->
+                            pendingEnterpriseExportContent = content
+                            enterpriseExportLauncher.launch(name)
+                        },
+                        onImportDownloadBatchFile = {
+                            downloadBatchImportLauncher.launch(arrayOf("text/plain", "text/csv", "*/*"))
+                        },
+                        onExportDownloadFile = { name, content ->
+                            pendingDownloadProExportContent = content
+                            downloadProExportLauncher.launch(name)
+                        },
+                        vaultProViewModel = vaultProViewModel,
+                        onImportVaultCsvOrJson = { vaultCsvImportLauncher.launch(arrayOf("text/csv", "application/json", "*/*")) },
+                        onInspectVaultKdbx = { vaultKdbxLauncher.launch(arrayOf("*/*")) },
+                        onPickVaultClientCert = { vaultCertLauncher.launch(arrayOf("application/x-pkcs12", "*/*")) },
+                        onExportVaultFile = { name, content ->
+                            pendingVaultExportContent = content
+                            vaultExportLauncher.launch(name)
+                        },
+                        a11yProViewModel = a11yProViewModel,
+                        mobileProViewModel = mobileProViewModel,
+                        commProViewModel = commProViewModel,
+                        kernelProViewModel = kernelProViewModel,
+                        mediaProViewModel = mediaProViewModel,
+                        gpuProViewModel = gpuProViewModel,
+                        scriptProViewModel = scriptProViewModel
                     )
                     else -> Unit
                 }
             }
         }
+    }
+
+    if (omniProState.quickBookmarkFloatOpen) {
+        QuickBookmarkFloatDialog(
+            bookmarks = state.bookmarks,
+            onOpenUrl = { url -> state.activeTab?.let { viewModel.navigateTab(it.id, url) } ?: viewModel.createTab(url) },
+            onDismiss = { omniboxProViewModel.toggleQuickBookmarkFloat(false) }
+        )
+    }
+
+    if (enterpriseState.isSessionLocked) {
+        EnterpriseSessionLockOverlay(
+            organizationName = enterpriseState.config.organizationName,
+            contactEmail = enterpriseState.config.managedContactEmail,
+            onUnlock = { enterpriseViewModel.setSessionLocked(false) }
+        )
+    }
+
+    if (enterpriseState.config.managedBannerEnabled && state.activeSheet == ActiveSheet.Settings) {
+        ManagedOrganizationBanner(
+            organizationName = enterpriseState.config.organizationName,
+            onOpenPolicyViewer = { viewModel.openSheet(ActiveSheet.EnterpriseHub(0)) }
+        )
     }
 
     if (pinnedCloseConfirmTab != null) {

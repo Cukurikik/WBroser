@@ -311,6 +311,7 @@ sealed interface ActiveSheet {
     data object None : ActiveSheet
     data object TabSwitcher : ActiveSheet
     data object BrowserMenu : ActiveSheet
+    data class FeatureHub(val initialCategory: String = "Semua") : ActiveSheet
     data object CommandPalette : ActiveSheet
     data object BookmarksHistory : ActiveSheet
     data object Workspaces : ActiveSheet
@@ -346,5 +347,16 @@ sealed interface ActiveSheet {
     data class DataPrivacyHub(val initialTab: Int = 0) : ActiveSheet
     data class SecurityHardeningHub(val initialTab: Int = 0) : ActiveSheet
     data class DocStudioHub(val initialTab: Int = 0) : ActiveSheet
+    data class OmniboxProHub(val initialTab: Int = 0) : ActiveSheet
+    data class EnterpriseHub(val initialTab: Int = 0) : ActiveSheet
+    data class DownloadProHub(val initialTab: Int = 0) : ActiveSheet
+    data class VaultProHub(val initialTab: Int = 0) : ActiveSheet
+    data class A11yProHub(val initialTab: Int = 0) : ActiveSheet
+    data class MobileProHub(val initialTab: Int = 0) : ActiveSheet
+    data class CommProHub(val initialTab: Int = 0) : ActiveSheet
+    data class KernelProHub(val initialTab: Int = 0) : ActiveSheet
+    data class MediaProHub(val initialTab: Int = 0) : ActiveSheet
+    data class GpuProHub(val initialTab: Int = 0) : ActiveSheet
+    data class ScriptProHub(val initialTab: Int = 0) : ActiveSheet
     data object AiSidebar : ActiveSheet
 }

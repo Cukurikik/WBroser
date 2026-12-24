@@ -49,8 +49,10 @@ import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +72,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -84,6 +87,7 @@ import com.example.data.HOME_URL
 import com.example.data.TabGroup
 import com.example.data.TabItem
 import com.example.data.Workspace
+import com.example.ui.theme.DisplayFontFamily
 import com.example.ui.theme.MonoFontFamily
 import com.example.util.SmartOmniboxEngine
 
@@ -149,96 +153,129 @@ fun TabSwitcherPanel(
         modifier = modifier.fillMaxSize()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top bar with tab count, actions, close
+            // Minimalist Editorial Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
             ) {
-                Text(
-                    text = "${tabs.size} Tab Terbuka",
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "${tabs.size} Tab",
+                        fontFamily = DisplayFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 26.sp,
+                        letterSpacing = (-0.6).sp,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = workspaces.firstOrNull { it.id == activeWorkspaceId }?.name ?: "Umum",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 IconButton(onClick = { onCreateGroup(null) }) {
-                    Icon(Icons.Filled.CreateNewFolder, contentDescription = "Buat grup tab")
+                    Icon(
+                        Icons.Filled.CreateNewFolder,
+                        contentDescription = "Buat grup tab",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
                 IconButton(onClick = { onNewTab(true) }) {
                     Icon(
                         Icons.Outlined.VisibilityOff,
                         contentDescription = "Tab penyamaran baru",
-                        tint = MaterialTheme.colorScheme.tertiary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 IconButton(onClick = onClosePanel) {
-                    Icon(Icons.Filled.Close, contentDescription = "Tutup pengelola tab")
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = "Tutup pengelola tab",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(21.dp)
+                    )
                 }
             }
 
-            // Workspaces bar
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-            ) {
-                workspaces.forEach { ws ->
-                    val selected = ws.id == activeWorkspaceId
-                    val accent = Color(ws.colorHex)
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (selected) accent.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .border(
-                                width = if (selected) 1.5.dp else 0.dp,
-                                color = if (selected) accent else Color.Transparent,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            .clickable { onSwitchWorkspace(ws.id) }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            // Quiet Underline Workspace Selector
+            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                ) {
+                    workspaces.forEach { ws ->
+                        val selected = ws.id == activeWorkspaceId
+                        val accent = Color(ws.colorHex)
+                        Column(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clickable { onSwitchWorkspace(ws.id) }
+                                .padding(vertical = 2.dp)
                         ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (selected) accent else accent.copy(alpha = 0.4f))
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    ws.name,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (selected) MaterialTheme.colorScheme.onBackground
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.height(7.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(accent)
+                                    .width(if (selected) 26.dp else 0.dp)
+                                    .height(2.dp)
+                                    .background(
+                                        if (selected) MaterialTheme.colorScheme.onBackground else Color.Transparent,
+                                        RoundedCornerShape(999.dp)
+                                    )
                             )
-                            Spacer(Modifier.width(6.dp))
-                            Text(ws.name, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
+                HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant)
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
 
-            // Tab Search box
+            // Whisper-Hairline Search Capsule
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .padding(horizontal = 20.dp)
+                    .heightIn(min = 46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(0.8.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 13.dp, vertical = 9.dp)
             ) {
                 Icon(
                     Icons.Filled.Search,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(9.dp))
                 BasicTextField(
                     value = search,
                     onValueChange = { search = it },
                     singleLine = true,
-                    textStyle = TextStyle(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface),
+                    textStyle = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
                     modifier = Modifier
                         .weight(1f)
@@ -247,7 +284,7 @@ fun TabSwitcherPanel(
                         if (search.isEmpty()) {
                             Text(
                                 "Cari judul atau URL tab...",
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -256,51 +293,53 @@ fun TabSwitcherPanel(
                 )
                 if (search.isNotEmpty()) {
                     Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .clickable { search = "" }
                     ) {
-                        Icon(Icons.Filled.Close, contentDescription = "Hapus pencarian", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.Close, contentDescription = "Hapus pencarian", modifier = Modifier.size(15.dp))
                     }
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // Utility strip: Close duplicates, Hibernate inactive, Mute others, Recently Closed
+            // Restrained Batch Utility Chips
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 20.dp)
             ) {
-                UtilityChip("Tutup Duplikat", Icons.Filled.CleaningServices, onCloseDuplicates)
-                UtilityChip("Tidurkan Pasif", Icons.Filled.Snooze, onHibernateInactive)
-                UtilityChip("Bisukan Lainnya", Icons.Filled.VolumeOff, onMuteOtherTabs)
+                UtilityChip("Duplikat", Icons.Filled.CleaningServices, onCloseDuplicates)
+                UtilityChip("Tidurkan", Icons.Filled.Snooze, onHibernateInactive)
+                UtilityChip("Bisukan", Icons.Filled.VolumeOff, onMuteOtherTabs)
                 if (recentlyClosedCount > 0) {
                     UtilityChip("Ditutup ($recentlyClosedCount)", Icons.Filled.Restore, onOpenRecentlyClosed)
                 }
             }
 
-            // Multi-Tab Selection batch toolbar
+            // Multi-Tab Selection Toolbar
             if (isMultiSelectMode) {
                 Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .border(0.8.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             "${selectedTabIds.size} dipilih",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(onClick = onStackSelected) { Text("Tumpuk") }
@@ -308,28 +347,28 @@ fun TabSwitcherPanel(
                         TextButton(onClick = onHibernateSelected) { Text("Tidur") }
                         TextButton(onClick = onCloseSelected) { Text("Tutup") }
                         IconButton(onClick = onClearMultiSelect) {
-                            Icon(Icons.Filled.Close, contentDescription = "Batal pilih", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.Close, contentDescription = "Batal pilih", modifier = Modifier.size(17.dp))
                         }
                     }
                 }
             }
 
-            // Main scrollable tab list (pinned strip + collapsible nested groups + stacks + ungrouped tabs)
+            // Gallery Tab List
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
             ) {
                 if (pinnedTabs.isNotEmpty()) {
                     item(key = "pinned_header") {
                         Text(
-                            "Disematkan",
-                            style = MaterialTheme.typography.labelMedium,
+                            "DISEMATKAN",
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(7.dp))
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.horizontalScroll(rememberScrollState())
@@ -337,45 +376,44 @@ fun TabSwitcherPanel(
                             pinnedTabs.forEach { tab ->
                                 val isActive = tab.id == activeTabId
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (isActive) MaterialTheme.colorScheme.secondaryContainer
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isActive) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.surface,
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .border(
-                                            if (isActive) 1.5.dp else 1.dp,
-                                            if (isActive) MaterialTheme.colorScheme.secondary
-                                            else MaterialTheme.colorScheme.outlineVariant,
-                                            RoundedCornerShape(14.dp)
+                                            0.8.dp,
+                                            if (isActive) Color.Transparent else MaterialTheme.colorScheme.outlineVariant,
+                                            RoundedCornerShape(12.dp)
                                         )
                                         .clickable { onSelectTab(tab.id) }
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp)
                                     ) {
                                         Icon(
                                             Icons.Filled.PushPin,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(13.dp)
+                                            tint = if (isActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(12.dp)
                                         )
                                         Spacer(Modifier.width(5.dp))
                                         Text(
-                                            text = tab.faviconOverride.symbol.ifBlank {
-                                                tab.displayTitle.take(10)
-                                            },
+                                            text = tab.faviconOverride.symbol.ifBlank { tab.displayTitle.take(10) },
                                             style = MaterialTheme.typography.labelMedium,
+                                            color = if (isActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1
                                         )
                                     }
                                 }
                             }
                         }
+                        Spacer(Modifier.height(4.dp))
                     }
                 }
 
-                // Render Tab Groups (supporting Nested Sub-Groups)
+                // Groups (Nested Sub-Groups)
                 rootGroups.forEach { group ->
                     item(key = "grp_${group.id}") {
                         GroupSectionBlock(
@@ -407,7 +445,7 @@ fun TabSwitcherPanel(
                     }
                 }
 
-                // Ungrouped tabs (grouping Tab Stacks together into collapsible slots)
+                // Tab Stacks
                 val ungrouped = unpinnedTabs.filter { it.groupId == null || workspaceGroups.none { g -> g.id == it.groupId } }
                 val stacked = ungrouped.filter { it.stackId != null }.groupBy { it.stackId!! }
                 stacked.forEach { (stackId, stackTabs) ->
@@ -415,10 +453,10 @@ fun TabSwitcherPanel(
                         val expanded = stackId in expandedStackIds
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                                .border(0.8.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
                         ) {
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
@@ -430,16 +468,17 @@ fun TabSwitcherPanel(
                                             expandedStackIds = if (expanded) expandedStackIds - stackId else expandedStackIds + stackId
                                         }
                                 ) {
-                                    Icon(Icons.Filled.Layers, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Filled.Layers, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        "Tumpukan (${stackTabs.size} tab)",
+                                        "Tumpukan · ${stackTabs.size} tab",
                                         style = MaterialTheme.typography.titleSmall,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Icon(
                                         if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                        contentDescription = null
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 if (expanded) {
@@ -500,31 +539,41 @@ fun TabSwitcherPanel(
                 }
             }
 
-            // Bottom creation bar
+            // Minimalist Hairline Bottom Creation Dock
+            HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
                 OutlinedButton(
                     onClick = { onNewTab(true) },
-                    modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Outlined.VisibilityOff, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Penyamaran")
+                    Spacer(Modifier.width(7.dp))
+                    Text("Penyamaran", style = MaterialTheme.typography.labelLarge)
                 }
                 Button(
                     onClick = { onNewTab(false) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .testTag("tab_switcher_new_tab_btn")
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Tab Baru")
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text("Tab Baru", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -564,11 +613,11 @@ private fun GroupSectionBlock(
 
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = accent.copy(alpha = 0.08f),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = (depth * 12).dp)
-            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .border(0.8.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -580,24 +629,30 @@ private fun GroupSectionBlock(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(10.dp)
+                        .size(8.dp)
                         .clip(CircleShape)
                         .background(accent)
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(9.dp))
                 Text(
-                    text = "${group.name} (${groupTabs.size})",
+                    text = group.name,
                     style = MaterialTheme.typography.titleSmall,
-                    color = accent,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
+                Text(
+                    text = "${groupTabs.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 4.dp)
+                )
                 IconButton(onClick = { onCreateSubGroup(group.id) }) {
-                    Icon(Icons.Filled.CreateNewFolder, contentDescription = "Buat sub-grup", tint = accent, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.CreateNewFolder, contentDescription = "Buat sub-grup", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }
                 Icon(
                     if (group.isCollapsed) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess,
                     contentDescription = if (group.isCollapsed) "Bentangkan grup" else "Lipat grup",
-                    tint = accent
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (!group.isCollapsed) {
@@ -682,20 +737,18 @@ private fun TabPreviewCard(
     onToggleMultiSelect: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    val customBg = tab.colorHex?.let { Color(it).copy(alpha = 0.14f) }
     val container = DefaultContainers.byId(tab.containerId)
 
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = customBg ?: if (isActive) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
-        else MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxWidth()
             .border(
-                width = if (isActive || isSelected) 1.5.dp else 1.dp,
+                width = if (isActive || isSelected) 1.3.dp else 0.75.dp,
                 color = when {
-                    isSelected -> MaterialTheme.colorScheme.primary
-                    isActive -> MaterialTheme.colorScheme.secondary
+                    isSelected -> MaterialTheme.colorScheme.secondary
+                    isActive -> MaterialTheme.colorScheme.onSurface
                     else -> MaterialTheme.colorScheme.outlineVariant
                 },
                 shape = RoundedCornerShape(16.dp)
@@ -706,26 +759,27 @@ private fun TabPreviewCard(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(8.dp)
+            modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 2.dp)
         ) {
             if (isMultiSelectMode) {
                 IconButton(onClick = onToggleMultiSelect) {
                     Icon(
                         if (isSelected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
                         contentDescription = "Pilih tab",
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            // Tab Thumbnail Preview
+            // Clean Thumbnail Frame
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .width(68.dp)
+                    .width(66.dp)
                     .height(48.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
             ) {
                 if (thumbnail != null && !tab.isHibernated) {
                     Image(
@@ -738,46 +792,57 @@ private fun TabPreviewCard(
                     Text(
                         text = tab.faviconOverride.symbol.ifBlank {
                             when {
-                                tab.isHibernated -> "💤"
+                                tab.isHibernated -> "zZ"
                                 tab.isIncognito -> "Ø"
                                 tab.url == HOME_URL -> "W"
                                 else -> tab.displayTitle.firstOrNull()?.uppercaseChar()?.toString() ?: "W"
                             }
                         },
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        fontFamily = DisplayFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     if (tab.isIncognito) {
-                        Icon(Icons.Outlined.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(13.dp))
+                        Icon(Icons.Outlined.VisibilityOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
                     } else if (tab.containerId != DefaultContainers.PERSONAL.id) {
                         Box(
                             modifier = Modifier
-                                .size(8.dp)
+                                .size(6.dp)
                                 .clip(CircleShape)
                                 .background(Color(container.colorHex))
                         )
+                    } else if (tab.colorHex != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(Color(tab.colorHex))
+                        )
                     }
                     if (tab.isLocked) {
-                        Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(13.dp))
+                        Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
                     }
                     Text(
                         text = tab.displayTitle,
                         style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = when {
-                        tab.isHibernated -> "Tertidur • hemat RAM"
-                        tab.url == HOME_URL -> "Beranda WBroser"
+                        tab.isHibernated -> "Tertidur · hemat memori"
+                        tab.url == HOME_URL -> "Beranda"
                         else -> SmartOmniboxEngine.extractHost(tab.url).ifBlank { tab.url }
                     },
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = MonoFontFamily),
@@ -787,21 +852,25 @@ private fun TabPreviewCard(
                 )
             }
 
-            // One-click audio mute indicator
             if (tab.isPlayingAudio || tab.isMuted) {
                 IconButton(onClick = onToggleMute) {
                     Icon(
                         if (tab.isMuted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
                         contentDescription = stringResource(if (tab.isMuted) R.string.cd_unmute_tab else R.string.cd_mute_tab),
                         tint = if (tab.isMuted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
 
             Box {
                 IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Aksi tab", modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Filled.MoreVert,
+                        contentDescription = "Aksi tab",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(17.dp)
+                    )
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     DropdownMenuItem(
@@ -868,7 +937,8 @@ private fun TabPreviewCard(
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = stringResource(R.string.cd_close_tab),
-                    modifier = Modifier.size(18.dp)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }
@@ -878,23 +948,24 @@ private fun TabPreviewCard(
 @Composable
 private fun UtilityChip(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     onClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
             .minimumInteractiveComponentSize()
+            .border(0.7.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp))
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(13.dp))
             Spacer(Modifier.width(5.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
     }
 }

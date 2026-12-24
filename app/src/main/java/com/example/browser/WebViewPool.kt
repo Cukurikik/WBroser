@@ -116,7 +116,10 @@ class WebViewModuleHooks(
     val shouldDisableExtensionsOnUrl: (url: String) -> Boolean = { false },
     val onSriFailureObserved: (failed: Boolean) -> Unit = {},
     val onCertBypassLogged: (host: String, reason: String) -> Unit = { _, _ -> },
-    val onNavigationPhishingCheck: (url: String) -> Unit = {}
+    val onNavigationPhishingCheck: (url: String) -> Unit = {},
+    val getOmniboxNavScript: () -> String = { "" },
+    val onOpenSearchDiscovered: (rawJson: String) -> Unit = {},
+    val getEnterpriseScript: (url: String) -> String = { "" }
 )
 
 /**
@@ -523,6 +526,15 @@ class WebViewPool(
                         if (secJs.isNotBlank()) view.evaluateJavascript(secJs, null)
                         view.evaluateJavascript("Boolean(window.__wbSriFailed)") { raw ->
                             moduleHooks.onSriFailureObserved(raw == "true")
+                        }
+                        val omniNavJs = moduleHooks.getOmniboxNavScript()
+                        if (omniNavJs.isNotBlank()) view.evaluateJavascript(omniNavJs, null)
+                        val entJs = moduleHooks.getEnterpriseScript(u)
+                        if (entJs.isNotBlank()) view.evaluateJavascript(entJs, null)
+                        view.evaluateJavascript(com.example.omniboxpro.domain.OmniboxProEngine.OPENSEARCH_PROBE_JS) { raw ->
+                            if (!raw.isNullOrBlank() && raw != "\"\"" && raw != "null") {
+                                moduleHooks.onOpenSearchDiscovered(raw)
+                            }
                         }
                         moduleHooks.onHttpStatusObserved(tab.id, u, 200)
                         moduleHooks.getSavedScrollRatio(u)?.takeIf { it > 0.02f }?.let { ratio ->

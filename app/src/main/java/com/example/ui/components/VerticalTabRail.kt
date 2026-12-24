@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.SubdirectoryArrowRight
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.TabBarMode
@@ -97,7 +99,7 @@ fun HorizontalTabStrip(
                         onClick = {},
                         onDoubleClick = { if (powerSettings.doubleClickEmptyBarNewTab) onNewTab() }
                     )
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
             ) {
                 tabs.forEach { tab ->
                     CompactTabPill(
@@ -131,7 +133,7 @@ fun HorizontalTabStrip(
                         onClick = {},
                         onDoubleClick = { if (powerSettings.doubleClickEmptyBarNewTab) onNewTab() }
                     )
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
             ) {
                 LazyRow(
                     state = listState,
@@ -160,13 +162,14 @@ fun HorizontalTabStrip(
                 if (powerSettings.showOverflowCounter && overflowCount > 0) {
                     Spacer(Modifier.width(4.dp))
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.border(0.6.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
                     ) {
                         Text(
                             "+$overflowCount",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                         )
                     }
@@ -174,31 +177,36 @@ fun HorizontalTabStrip(
             }
         }
 
-        // Two-Level Tab Stack Bar
         if (stackTabs.size > 1) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 10.dp, vertical = 3.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
-                Text("Tumpukan:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text("STACK", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 stackTabs.forEach { st ->
                     val stActive = st.id == activeTabId
                     val isAccordionMini = powerSettings.stackAccordionMode && !stActive
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (stActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        color = if (stActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
+                            .border(
+                                0.6.dp,
+                                if (stActive) Color.Transparent else MaterialTheme.colorScheme.outlineVariant,
+                                RoundedCornerShape(8.dp)
+                            )
                             .clickable { onSelectTab(st.id) }
                     ) {
                         Text(
                             text = if (isAccordionMini) st.displayTitle.take(6) else st.displayTitle.take(18),
                             style = MaterialTheme.typography.labelSmall,
+                            color = if (stActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -224,8 +232,8 @@ private fun CompactTabPill(
     onToggleMute: (String) -> Unit,
     onDoubleClickTab: (TabItem) -> Unit
 ) {
-    val bg = tab.colorHex?.let { Color(it).copy(alpha = if (isActive) 0.28f else 0.14f) }
-        ?: if (isActive) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
+    val bg = if (isActive) MaterialTheme.colorScheme.surface
+    else MaterialTheme.colorScheme.surfaceContainerLow
     val alphaVal = PowerTabEngine.computeAgeAlpha(tab, enabled = powerSettings.showTabAgeIndicator)
     val maskedTitle = PowerTabEngine.applyTitleMask(
         tab.displayTitle,
@@ -239,19 +247,18 @@ private fun CompactTabPill(
     }
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         color = bg,
         modifier = Modifier
             .alpha(alphaVal)
             .minimumInteractiveComponentSize()
             .widthIn(min = powerSettings.minTabWidthDp.dp, max = powerSettings.maxTabWidthDp.dp)
-            .heightIn(min = 34.dp)
+            .heightIn(min = 32.dp)
             .border(
-                width = if (isActive && powerSettings.highContrastActiveBorder) 1.5.dp else if (isActive) 1.dp else 0.dp,
-                color = if (isActive && powerSettings.highContrastActiveBorder) MaterialTheme.colorScheme.primary
-                else if (isActive) MaterialTheme.colorScheme.secondary
-                else Color.Transparent,
-                shape = RoundedCornerShape(12.dp)
+                width = if (isActive && powerSettings.highContrastActiveBorder) 1.4.dp else 0.75.dp,
+                color = if (isActive) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                else MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(10.dp)
             )
             .combinedClickable(
                 onClick = { onSelectTab(tab.id) },
@@ -266,15 +273,24 @@ private fun CompactTabPill(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
         ) {
+            if (tab.colorHex != null) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(Color(tab.colorHex))
+                )
+                Spacer(Modifier.width(5.dp))
+            }
             if (tab.isPinned) {
-                Icon(Icons.Filled.PushPin, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(12.dp))
+                Icon(Icons.Filled.PushPin, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(11.dp))
                 Spacer(Modifier.width(4.dp))
             }
             if (isUnread && powerSettings.showUnreadIndicator) {
-                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondary))
                 Spacer(Modifier.width(4.dp))
             } else if (isPulse && powerSettings.showLoadCompletePulse) {
-                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
+                Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
                 Spacer(Modifier.width(4.dp))
             }
             if (tab.faviconOverride.symbol.isNotEmpty()) {
@@ -284,13 +300,15 @@ private fun CompactTabPill(
             Text(
                 text = if (tab.isPinned) maskedTitle.take(8) else maskedTitle,
                 style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
                 fontStyle = if (isUnread && powerSettings.showUnreadIndicator) FontStyle.Italic else FontStyle.Normal,
+                color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
             if (!customBadge.isNullOrBlank()) {
-                Spacer(Modifier.width(3.dp))
+                Spacer(Modifier.width(4.dp))
                 Surface(shape = RoundedCornerShape(4.dp), color = MaterialTheme.colorScheme.primary) {
                     Text(customBadge, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(horizontal = 3.dp))
                 }
@@ -301,7 +319,7 @@ private fun CompactTabPill(
                     if (powerSettings.showFreezeIcon) Icons.Filled.AcUnit else Icons.Filled.Snooze,
                     null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(12.dp)
+                    modifier = Modifier.size(11.dp)
                 )
             }
             if (tab.isPlayingAudio || tab.isMuted) {
@@ -317,7 +335,7 @@ private fun CompactTabPill(
                         if (tab.isMuted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
                         contentDescription = "Audio tab",
                         tint = if (tab.isMuted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(13.dp)
+                        modifier = Modifier.size(12.dp)
                     )
                 }
             }
@@ -330,7 +348,7 @@ private fun CompactTabPill(
                         .clip(CircleShape)
                         .clickable { onCloseTab(tab.id) }
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = "Tutup", modifier = Modifier.size(12.dp))
+                    Icon(Icons.Filled.Close, contentDescription = "Tutup", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
                 }
             }
         }
@@ -341,14 +359,15 @@ private fun CompactTabPill(
 private fun AddTabMiniButton(onClick: () -> Unit) {
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .size(32.dp)
+            .size(30.dp)
+            .border(0.7.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             .clickable(onClick = onClick)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Add, contentDescription = "Tab baru", modifier = Modifier.size(16.dp))
+            Icon(Icons.Filled.Add, contentDescription = "Tab baru", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
         }
     }
 }
@@ -368,33 +387,34 @@ fun VerticalTabRail(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
-            .width(196.dp)
+            .width(204.dp)
             .fillMaxHeight()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .border(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(8.dp)) {
+        Column(modifier = Modifier.padding(10.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = if (treeStyle && !powerSettings.treeFlattenMode) "Pohon Tab" else "Tab Vertikal",
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f)
+                    text = if (treeStyle && !powerSettings.treeFlattenMode) "POHON TAB" else "TAB",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f).padding(start = 6.dp)
                 )
                 IconButton(onClick = onNewTab) {
-                    Icon(Icons.Filled.Add, contentDescription = "Tab baru", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Add, contentDescription = "Tab baru", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(17.dp))
                 }
             }
+            HorizontalDivider(thickness = 0.6.dp, color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(bottom = 8.dp))
             val ordered = if (treeStyle && !powerSettings.treeFlattenMode) {
                 orderAsTree(tabs, powerSettings.treeMaxDepth, collapsedParentIds)
             } else {
                 tabs.map { TreeNodeItem(it, 0, hasChildren = false) }
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 items(ordered, key = { it.tab.id }) { node ->
                     val tab = node.tab
                     val isActive = tab.id == activeTabId
@@ -409,19 +429,24 @@ fun VerticalTabRail(
                             .fillMaxWidth()
                             .alpha(alphaVal)
                             .padding(start = (node.depth * 12).dp)
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 42.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(
-                                if (isActive) MaterialTheme.colorScheme.secondaryContainer
+                                if (isActive) MaterialTheme.colorScheme.surface
                                 else Color.Transparent
                             )
                             .then(
-                                if (isActive && powerSettings.highContrastActiveBorder) {
-                                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                                if (isActive) {
+                                    Modifier.border(
+                                        if (powerSettings.highContrastActiveBorder) 1.2.dp else 0.7.dp,
+                                        if (powerSettings.highContrastActiveBorder) MaterialTheme.colorScheme.onSurface
+                                        else MaterialTheme.colorScheme.outlineVariant,
+                                        RoundedCornerShape(10.dp)
+                                    )
                                 } else Modifier
                             )
                             .clickable { onSelectTab(tab.id) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .padding(horizontal = 9.dp, vertical = 4.dp)
                     ) {
                         if (node.hasChildren) {
                             Box(
@@ -434,6 +459,7 @@ fun VerticalTabRail(
                                 Icon(
                                     if (isCollapsed) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess,
                                     contentDescription = "Lipat cabang tab",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -442,18 +468,20 @@ fun VerticalTabRail(
                                 Icons.Filled.SubdirectoryArrowRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(13.dp)
+                                modifier = Modifier.size(12.dp)
                             )
-                            Spacer(Modifier.width(3.dp))
+                            Spacer(Modifier.width(4.dp))
                         }
                         if (tab.isHibernated && powerSettings.showFreezeIcon) {
-                            Icon(Icons.Filled.AcUnit, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.tertiary)
-                            Spacer(Modifier.width(3.dp))
+                            Icon(Icons.Filled.AcUnit, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(4.dp))
                         }
                         Text(
                             text = title,
                             style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
                             fontStyle = if (isUnread && powerSettings.showUnreadIndicator) FontStyle.Italic else FontStyle.Normal,
+                            color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -462,11 +490,11 @@ fun VerticalTabRail(
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .size(26.dp)
+                                    .size(24.dp)
                                     .clip(CircleShape)
                                     .clickable { onCloseTab(tab.id) }
                             ) {
-                                Icon(Icons.Filled.Close, contentDescription = "Tutup", modifier = Modifier.size(13.dp))
+                                Icon(Icons.Filled.Close, contentDescription = "Tutup", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
                             }
                         }
                     }

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.R
 import com.example.browser.WebViewPool
+import com.example.data.ActiveSheet
 import com.example.data.BookmarkItem
 import com.example.data.BrowserSettings
 import com.example.data.FindState
@@ -93,6 +94,7 @@ fun WebViewport(
     splitDirection: SplitDirection = SplitDirection.VERTICAL_COLUMNS,
     onSwapSplitPanes: () -> Unit = {},
     onDetachSplitPane: (String) -> Unit = {},
+    onOpenSheet: (ActiveSheet) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -124,6 +126,7 @@ fun WebViewport(
                         onWakeTab = onWakeTab,
                         onSwapSplitPanes = onSwapSplitPanes,
                         onDetachSplitPane = onDetachSplitPane,
+                        onOpenSheet = onOpenSheet,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -219,6 +222,7 @@ fun WebViewport(
                             onOpenTabSwitcher = onOpenTabSwitcher,
                             onReopenClosed = onReopenClosed,
                             onWakeTab = onWakeTab,
+                            onOpenSheet = onOpenSheet,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
@@ -252,6 +256,7 @@ fun WebViewport(
                                 onOpenTabSwitcher = onOpenTabSwitcher,
                                 onReopenClosed = onReopenClosed,
                                 onWakeTab = onWakeTab,
+                                onOpenSheet = onOpenSheet,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
@@ -293,6 +298,7 @@ fun WebViewport(
                                     onWakeTab = onWakeTab,
                                     onSwapSplitPanes = onSwapSplitPanes,
                                     onDetachSplitPane = onDetachSplitPane,
+                                    onOpenSheet = onOpenSheet,
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight()
@@ -488,6 +494,7 @@ private fun SingleTabPane(
     onWakeTab: (String) -> Unit,
     onSwapSplitPanes: () -> Unit = {},
     onDetachSplitPane: (String) -> Unit = {},
+    onOpenSheet: (ActiveSheet) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -559,7 +566,8 @@ private fun SingleTabPane(
                     onOpenAiSearch = onOpenAiSearch,
                     onOpenSplitScreen = onOpenSplitScreen,
                     onOpenTabSwitcher = onOpenTabSwitcher,
-                    onReopenClosed = onReopenClosed
+                    onReopenClosed = onReopenClosed,
+                    onOpenSheet = onOpenSheet
                 )
                 tab.isHibernated -> Box(
                     contentAlignment = Alignment.Center,
